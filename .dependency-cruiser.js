@@ -77,6 +77,13 @@ module.exports = {
       to: { path: 'testHelpers[.]js$' },
     },
     {
+      name: 'no-module-loader',
+      comment: 'Load modules with a plain require. A loader made with createRequire hides the import from these rules.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+      to: { dependencyTypes: ['core'], path: '^module$' },
+    },
+    {
       name: 'no-circular',
       comment: 'This import creates a cycle. Move the shared code into a module both sides can import.',
       severity: 'error',
