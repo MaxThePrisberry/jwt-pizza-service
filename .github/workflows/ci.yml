@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 jobs:
   build:
@@ -74,6 +77,7 @@ jobs:
           printf '{"version": "%s" }' "$version" > src/version.json
 
       - name: Update Coverage
+        if: github.ref == 'refs/heads/main'
         run: |
           coverage=$(jq '.total.lines.pct' coverage/coverage-summary.json)
           color=$(echo "$coverage < 80" | bc | awk '{if ($1) print "red"; else print "green"}')
@@ -94,6 +98,7 @@ jobs:
           path: dist/
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     permissions:
       id-token: write
     runs-on: ubuntu-latest
