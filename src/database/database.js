@@ -360,6 +360,16 @@ class DB {
     }
   }
 
+  async getTopFranchisesByRevenue(limit) {
+    const connection = await this.getConnection();
+    try {
+      const rows = await this.query(connection, `SELECT f.name, COALESCE(SUM(oi.price), 0) AS revenue FROM franchise AS f LEFT JOIN dinerOrder AS do ON do.franchiseId=f.id LEFT JOIN orderItem AS oi ON oi.orderId=do.id GROUP BY f.id ORDER BY revenue DESC, f.name LIMIT ?`, [limit]);
+      return rows.map((row) => ({ name: row.name, revenue: Number(row.revenue) }));
+    } finally {
+      connection.end();
+    }
+  }
+
   async createStore(franchiseId, store) {
     const connection = await this.getConnection();
     try {
@@ -430,13 +440,13 @@ class DB {
       const connection = await this._getConnection(false);
       try {
         const dbExists = await this.checkDatabaseExists(connection);
-        console.log(dbExists ? 'Database exists' : 'Database does not exist, creating it');
+        console.error(dbExists ? 'Database exists' : 'Database does not exist, creating it');
 
         await connection.query(`CREATE DATABASE IF NOT EXISTS ${config.db.connection.database}`);
         await connection.query(`USE ${config.db.connection.database}`);
 
         if (!dbExists) {
-          console.log('Successfully created database');
+          console.error('Successfully created database');
         }
 
         for (const statement of dbModel.tableCreateStatements) {
