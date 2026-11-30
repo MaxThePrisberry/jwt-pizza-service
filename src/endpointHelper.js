@@ -1,3 +1,5 @@
+const { NotFoundError } = require('./model/model.js');
+
 class StatusCodeError extends Error {
   constructor(message, statusCode) {
     super(message);
@@ -6,7 +8,7 @@ class StatusCodeError extends Error {
 }
 
 const asyncHandler = (fn) => (req, res, next) => {
-  return Promise.resolve(fn(req, res, next)).catch(next);
+  return Promise.resolve(fn(req, res, next)).catch((err) => next(err instanceof NotFoundError ? new StatusCodeError(err.message, 404) : err));
 };
 
 function readPaging(req) {

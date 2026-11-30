@@ -4,4 +4,6 @@ const Role = {
   Admin: 'admin',
 };
 
-module.exports = { Role };
+class NotFoundError extends Error {}
+
+module.exports = { Role, NotFoundError };

@@ -2,8 +2,7 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const config = require('../config.js');
 const logger = require('../logger.js');
-const { StatusCodeError } = require('../endpointHelper.js');
-const { Role } = require('../model/model.js');
+const { Role, NotFoundError } = require('../model/model.js');
 const dbModel = require('./dbModel.js');
 class DB {
   constructor() {
@@ -62,7 +61,7 @@ class DB {
       const userResult = await this.query(connection, `SELECT * FROM user WHERE email=?`, [email]);
       const user = userResult[0];
       if (!user || !(await bcrypt.compare(password, user.password))) {
-        throw new StatusCodeError('unknown user', 404);
+        throw new NotFoundError('unknown user');
       }
 
       return await this.getUserWithRoles(connection, user);
@@ -103,7 +102,7 @@ class DB {
       }
       const [user] = await this.query(connection, `SELECT * FROM user WHERE id=?`, [userId]);
       if (!user) {
-        throw new StatusCodeError('unknown user', 404);
+        throw new NotFoundError('unknown user');
       }
       return await this.getUserWithRoles(connection, user);
     } finally {
@@ -142,7 +141,7 @@ class DB {
         await this.query(connection, `DELETE FROM userRole WHERE userId=?`, [userId]);
         const deleteResult = await this.query(connection, `DELETE FROM user WHERE id=?`, [userId]);
         if (deleteResult.affectedRows === 0) {
-          throw new StatusCodeError('unknown user', 404);
+          throw new NotFoundError('unknown user');
         }
         await connection.commit();
       } catch (err) {
@@ -205,14 +204,14 @@ class DB {
     try {
       const [store] = await this.query(connection, `SELECT id FROM store WHERE id=? AND franchiseId=?`, [order.storeId, order.franchiseId]);
       if (!store) {
-        throw new StatusCodeError('unknown store', 404);
+        throw new NotFoundError('unknown store');
       }
 
       const items = [];
       for (const item of order.items) {
         const [menuItem] = await this.query(connection, `SELECT id, title, price FROM menu WHERE id=?`, [item.menuId]);
         if (!menuItem) {
-          throw new StatusCodeError('unknown menu item', 404);
+          throw new NotFoundError('unknown menu item');
         }
         items.push({ menuId: menuItem.id, description: menuItem.title, price: menuItem.price });
       }
@@ -258,7 +257,7 @@ class DB {
       for (const admin of franchise.admins) {
         const adminUser = await this.query(connection, `SELECT id, name FROM user WHERE email=?`, [admin.email]);
         if (adminUser.length == 0) {
-          throw new StatusCodeError(`unknown user for franchise admin ${admin.email} provided`, 404);
+          throw new NotFoundError(`unknown user for franchise admin ${admin.email} provided`);
         }
         admin.id = adminUser[0].id;
         admin.name = adminUser[0].name;
@@ -288,7 +287,7 @@ class DB {
         await connection.commit();
       } catch {
         await connection.rollback();
-        throw new StatusCodeError('unable to delete franchise', 500);
+        throw new Error('unable to delete franchise');
       }
     } finally {
       connection.end();

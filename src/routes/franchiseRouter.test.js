@@ -39,6 +39,13 @@ test('create franchise as diner', async () => {
   expect(createRes.status).toBe(403);
 });
 
+test('create franchise with unknown admin', async () => {
+  const franchiseReq = { name: randomName(), admins: [{ email: randomName() + '@test.com' }] };
+  const createRes = await request(app).post('/api/franchise').set('Authorization', `Bearer ${adminAuthToken}`).send(franchiseReq);
+  expect(createRes.status).toBe(404);
+  expect(createRes.body.message).toBe(`unknown user for franchise admin ${franchiseReq.admins[0].email} provided`);
+});
+
 test('list franchises', async () => {
   const franchise = await createFranchise();
   const listRes = await request(app).get(`/api/franchise?page=0&limit=10&name=${franchise.name}`);
