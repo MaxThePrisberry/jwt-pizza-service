@@ -1,0 +1,133 @@
+module.exports = {
+  allowed: [
+    {
+      comment: 'The entry points and the Express app may wire together anything except tests.',
+      from: { path: '^src/(index|init|service)[.]js$' },
+      to: { pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+    },
+    {
+      comment: 'Routes may use the DB facade, the model, the shared helpers, the auth middleware and their npm packages.',
+      from: { path: '^src/routes/', pathNot: '[.]test[.]js$' },
+      to: {
+        path: [
+          '^src/database/database[.]js$',
+          '^src/model/',
+          '^src/(config|endpointHelper|logger|metrics)[.]js$',
+          '^src/routes/authRouter[.]js$',
+          '^node_modules/(express|jsonwebtoken)/',
+        ],
+      },
+    },
+    {
+      comment: 'The database layer may use its own files, the model, config, the logger and its drivers.',
+      from: { path: '^src/database/', pathNot: '[.]test[.]js$' },
+      to: { path: ['^src/database/', '^src/model/', '^src/(config|logger)[.]js$', '^node_modules/(mysql2|bcrypt)/'] },
+    },
+    {
+      comment: 'The shared helpers may read config.',
+      from: { path: '^src/(config|endpointHelper|logger|metrics)[.]js$' },
+      to: { path: '^src/config[.]js$' },
+    },
+    {
+      comment: 'The shared helpers may use Node built-ins.',
+      from: { path: '^src/(config|endpointHelper|logger|metrics)[.]js$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      comment: 'Tests may import anything.',
+      from: { path: '[.]test[.]js$|testHelpers[.]js$' },
+      to: {},
+    },
+  ],
+  allowedSeverity: 'error',
+  forbidden: [
+    {
+      name: 'only-database-uses-mysql2',
+      comment: 'Only src/database may talk to MySQL. Add a method to DB in src/database/database.js and call that instead.',
+      severity: 'error',
+      from: { pathNot: '^src/database/' },
+      to: { path: '^node_modules/mysql2/' },
+    },
+    {
+      name: 'database-not-to-routes',
+      comment: 'The database layer must not depend on the HTTP routes that call it.',
+      severity: 'error',
+      from: { path: '^src/database/' },
+      to: { path: '^src/routes/' },
+    },
+    {
+      name: 'database-not-to-http',
+      comment: 'The database layer must not depend on HTTP helpers or Express. Throw a plain error and let the route translate it into an HTTP status.',
+      severity: 'error',
+      from: { path: '^src/database/' },
+      to: { path: ['^src/endpointHelper[.]js$', '^node_modules/express/'] },
+    },
+    {
+      name: 'model-is-a-leaf',
+      comment: 'src/model holds shared constants and must not import anything else in src.',
+      severity: 'error',
+      from: { path: '^src/model/' },
+      to: { path: '^src/', pathNot: '^src/model/' },
+    },
+    {
+      name: 'production-not-to-test-helpers',
+      comment: 'Production code must not import test helpers.',
+      severity: 'error',
+      from: { pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+      to: { path: 'testHelpers[.]js$' },
+    },
+    {
+      name: 'no-module-loader',
+      comment: 'Load modules with a plain require. A loader made with createRequire hides the import from these rules.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+      to: { dependencyTypes: ['core'], path: '^module$' },
+    },
+    {
+      name: 'no-circular',
+      comment: 'This import creates a cycle. Move the shared code into a module both sides can import.',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'not-to-spec',
+      comment: 'Nothing may import a test file.',
+      severity: 'error',
+      from: {},
+      to: { path: '[.]test[.]js$' },
+    },
+    {
+      name: 'not-to-dev-dep',
+      comment: 'Production code must not import a devDependency. It is not installed in the deployed image.',
+      severity: 'error',
+      from: { path: '^src', pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+      to: { dependencyTypes: ['npm-dev'] },
+    },
+    {
+      name: 'not-to-unresolvable',
+      comment: 'This import does not resolve to a file. Check the path, or install the package.',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true },
+    },
+    {
+      name: 'no-non-package-json',
+      comment: 'This package is used but is not listed in package.json.',
+      severity: 'error',
+      from: {},
+      to: { dependencyTypes: ['npm-no-pkg', 'npm-unknown'] },
+    },
+  ],
+  options: {
+    doNotFollow: { path: ['node_modules'] },
+    detectProcessBuiltinModuleCalls: true,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      extensions: ['.js'],
+      mainFields: ['main', 'types', 'typings'],
+    },
+    skipAnalysisNotInRules: true,
+  },
+};
