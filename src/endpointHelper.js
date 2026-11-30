@@ -1,9 +1,4 @@
-class StatusCodeError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
+const { StatusCodeError } = require('./model/statusCodeError.js');
 
 const asyncHandler = (fn) => (req, res, next) => {
   return Promise.resolve(fn(req, res, next)).catch(next);
