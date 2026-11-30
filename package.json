@@ -6,7 +6,8 @@
   "scripts": {
     "start": "cd src && node index.js",
     "test": "jest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "depcruise": "depcruise src --output-type err-long"
   },
   "license": "MIT",
   "dependencies": {
