@@ -1,4 +1,5 @@
 const express = require('express');
+const mysql = require('mysql2/promise');
 const config = require('../config.js');
 const { Role, DB } = require('../database/database.js');
 const { authRouter } = require('./authRouter.js');
@@ -114,5 +115,16 @@ async function sendToFactory(user, order) {
     return null;
   }
 }
+
+orderRouter.get(
+  '/count',
+  authRouter.authenticateToken,
+  asyncHandler(async (req, res) => {
+    const connection = await mysql.createConnection(config.db.connection);
+    const [rows] = await connection.execute('SELECT COUNT(*) AS count FROM dinerOrder WHERE dinerId=?', [req.user.id]);
+    await connection.end();
+    res.json({ count: rows[0].count });
+  })
+);
 
 module.exports = orderRouter;
