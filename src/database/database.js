@@ -360,6 +360,15 @@ class DB {
     }
   }
 
+  async getTopFranchiseRevenue(limit) {
+    const connection = await this.getConnection();
+    try {
+      return await this.query(connection, `SELECT f.id, f.name, COALESCE(SUM(oi.price), 0) AS totalRevenue FROM franchise AS f LEFT JOIN dinerOrder AS o ON o.franchiseId=f.id LEFT JOIN orderItem AS oi ON oi.orderId=o.id GROUP BY f.id, f.name ORDER BY totalRevenue DESC, f.id LIMIT ?`, [limit]);
+    } finally {
+      connection.end();
+    }
+  }
+
   async createStore(franchiseId, store) {
     const connection = await this.getConnection();
     try {

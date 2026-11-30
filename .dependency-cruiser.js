@@ -2,7 +2,7 @@ module.exports = {
   allowed: [
     {
       comment: 'The entry points and the Express app may wire together anything except tests.',
-      from: { path: '^src/(index|init|service)[.]js$' },
+      from: { path: '^src/(index|init|service|topFranchiseRevenue)[.]js$' },
       to: { pathNot: '[.]test[.]js$|testHelpers[.]js$' },
     },
     {
