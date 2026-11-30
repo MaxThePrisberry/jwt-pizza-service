@@ -53,6 +53,14 @@ franchiseRouter.docs = [
     example: `curl -X DELETE localhost:3000/api/franchise/1/store/1  -H 'Authorization: Bearer tttttt'`,
     response: { message: 'store deleted' },
   },
+  {
+    method: 'GET',
+    path: '/api/franchise/:franchiseId/revenue',
+    requiresAuth: true,
+    description: 'Get the total revenue of each store in a franchise',
+    example: `curl localhost:3000/api/franchise/1/revenue -H 'Authorization: Bearer tttttt'`,
+    response: [{ id: 1, name: 'SLC', totalRevenue: 0.05 }],
+  },
 ];
 
 // getFranchises
@@ -151,6 +159,27 @@ franchiseRouter.delete(
     const storeId = Number(req.params.storeId);
     await DB.deleteStore(franchiseId, storeId);
     res.json({ message: 'store deleted' });
+  })
+);
+
+// getFranchiseRevenue
+franchiseRouter.get(
+  '/:franchiseId/revenue',
+  authRouter.authenticateToken,
+  asyncHandler(async (req, res) => {
+    const franchiseId = Number(req.params.franchiseId);
+    if (!Number.isInteger(franchiseId) || franchiseId < 1) {
+      throw new StatusCodeError('invalid franchise id', 400);
+    }
+    const franchise = await DB.getFranchise({ id: franchiseId });
+    if (!franchise) {
+      throw new StatusCodeError('unknown franchise', 404);
+    }
+    if (!req.user.isRole(Role.Admin) && !franchise.admins.some((admin) => admin.id === req.user.id)) {
+      throw new StatusCodeError('unable to view franchise revenue', 403);
+    }
+
+    res.json(franchise.stores);
   })
 );
 
