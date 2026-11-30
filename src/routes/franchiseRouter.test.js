@@ -1,5 +1,6 @@
 const request = require('supertest');
 const app = require('../service');
+const { DB } = require('../database/database.js');
 const { randomName, createAdminUser, expectValidJwt } = require('../testHelpers');
 
 const dinerUser = { name: 'pizza diner', email: 'reg@test.com', password: 'a' };
@@ -148,6 +149,58 @@ test('delete store for unknown franchise', async () => {
   expect(deleteRes.status).toBe(404);
 });
 
+test('franchise revenue totals each store', async () => {
+  const franchise = await createFranchise();
+  const busyStore = await createStore(franchise);
+  const quietStore = await createStore(franchise);
+  const otherStore = await createStore(await createFranchise());
+  const menuItem = await DB.addMenuItem({ title: randomName(), description: 'test', image: 'test.png', price: 0.5 });
+  for (const [store, orderCount] of [[busyStore, 2], [otherStore, 1]]) {
+    for (let i = 0; i < orderCount; i++) {
+      await DB.addDinerOrder({ id: adminUser.id }, { franchiseId: store.franchiseId, storeId: store.id, items: [{ menuId: menuItem.id }] });
+    }
+  }
+
+  const revenueRes = await request(app).get(`/api/franchise/${franchise.id}/revenue`).set('Authorization', `Bearer ${adminAuthToken}`);
+  expect(revenueRes.status).toBe(200);
+  expect(revenueRes.body).toHaveLength(2);
+  expect(revenueRes.body).toContainEqual({ id: busyStore.id, name: busyStore.name, totalRevenue: 1 });
+  expect(revenueRes.body).toContainEqual({ id: quietStore.id, name: quietStore.name, totalRevenue: 0 });
+});
+
+test('franchise revenue as franchise admin', async () => {
+  const franchise = await createFranchise([dinerUser.email]);
+  const loginRes = await request(app).put('/api/auth').send(dinerUser);
+  const revenueRes = await request(app).get(`/api/franchise/${franchise.id}/revenue`).set('Authorization', `Bearer ${loginRes.body.token}`);
+  expect(revenueRes.status).toBe(200);
+  expect(revenueRes.body).toEqual([]);
+});
+
+test('franchise revenue as diner who does not admin the franchise', async () => {
+  const franchise = await createFranchise();
+  const revenueRes = await request(app).get(`/api/franchise/${franchise.id}/revenue`).set('Authorization', `Bearer ${dinerAuthToken}`);
+  expect(revenueRes.status).toBe(403);
+});
+
+test('franchise revenue without auth', async () => {
+  const franchise = await createFranchise();
+  const revenueRes = await request(app).get(`/api/franchise/${franchise.id}/revenue`);
+  expect(revenueRes.status).toBe(401);
+});
+
+test('franchise revenue for unknown franchise', async () => {
+  const franchiseId = await deletedFranchiseId();
+  const revenueRes = await request(app).get(`/api/franchise/${franchiseId}/revenue`).set('Authorization', `Bearer ${adminAuthToken}`);
+  expect(revenueRes.status).toBe(404);
+});
+
+test('franchise revenue with invalid id', async () => {
+  for (const franchiseId of ['abc', '0', '-1', '1.5']) {
+    const revenueRes = await request(app).get(`/api/franchise/${franchiseId}/revenue`).set('Authorization', `Bearer ${adminAuthToken}`);
+    expect(revenueRes.status).toBe(400);
+  }
+});
+
 async function deletedFranchiseId() {
   const franchise = await createFranchise();
   const deleteRes = await request(app).delete(`/api/franchise/${franchise.id}`).set('Authorization', `Bearer ${adminAuthToken}`);
@@ -161,8 +214,8 @@ async function createStore(franchise) {
   return createRes.body;
 }
 
-async function createFranchise() {
-  const franchiseReq = { name: randomName(), admins: [{ email: adminUser.email }] };
+async function createFranchise(adminEmails = [adminUser.email]) {
+  const franchiseReq = { name: randomName(), admins: adminEmails.map((email) => ({ email })) };
   const createRes = await request(app).post('/api/franchise').set('Authorization', `Bearer ${adminAuthToken}`).send(franchiseReq);
   expect(createRes.status).toBe(200);
   return createRes.body;

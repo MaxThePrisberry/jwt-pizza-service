@@ -22,6 +22,14 @@ franchiseRouter.docs = [
     response: [{ id: 2, name: 'pizzaPocket', admins: [{ id: 4, name: 'pizza franchisee', email: 'f@jwt.com' }], stores: [{ id: 4, name: 'SLC', totalRevenue: 0 }] }],
   },
   {
+    method: 'GET',
+    path: '/api/franchise/:franchiseId/revenue',
+    requiresAuth: true,
+    description: `List the total revenue of each store in a franchise`,
+    example: `curl localhost:3000/api/franchise/1/revenue -H 'Authorization: Bearer tttttt'`,
+    response: [{ id: 4, name: 'SLC', totalRevenue: 0.05 }],
+  },
+  {
     method: 'POST',
     path: '/api/franchise',
     requiresAuth: true,
@@ -76,6 +84,28 @@ franchiseRouter.get(
     }
 
     res.json(await DB.getUserFranchises(userId));
+  })
+);
+
+// getFranchiseRevenue
+franchiseRouter.get(
+  '/:franchiseId/revenue',
+  authRouter.authenticateToken,
+  asyncHandler(async (req, res) => {
+    const franchiseId = Number(req.params.franchiseId);
+    if (!Number.isInteger(franchiseId) || franchiseId < 1) {
+      throw new StatusCodeError('invalid franchise id', 400);
+    }
+
+    const franchise = await DB.getFranchise({ id: franchiseId });
+    if (!franchise) {
+      throw new StatusCodeError('unknown franchise', 404);
+    }
+    if (!req.user.isRole(Role.Admin) && !franchise.admins.some((admin) => admin.id === req.user.id)) {
+      throw new StatusCodeError('unable to view franchise revenue', 403);
+    }
+
+    res.json(franchise.stores);
   })
 );
 
