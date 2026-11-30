@@ -1,4 +1,45 @@
 module.exports = {
+  allowed: [
+    {
+      comment: 'The entry points and the Express app may wire together anything except tests.',
+      from: { path: '^src/(index|init|service)[.]js$' },
+      to: { pathNot: '[.]test[.]js$|testHelpers[.]js$' },
+    },
+    {
+      comment: 'Routes may use the DB facade, the model, the shared helpers, the auth middleware and their npm packages.',
+      from: { path: '^src/routes/', pathNot: '[.]test[.]js$' },
+      to: {
+        path: [
+          '^src/database/database[.]js$',
+          '^src/model/',
+          '^src/(config|endpointHelper|logger|metrics)[.]js$',
+          '^src/routes/authRouter[.]js$',
+          '^node_modules/(express|jsonwebtoken)/',
+        ],
+      },
+    },
+    {
+      comment: 'The database layer may use its own files, the model, config, the logger and its drivers.',
+      from: { path: '^src/database/', pathNot: '[.]test[.]js$' },
+      to: { path: ['^src/database/', '^src/model/', '^src/(config|logger)[.]js$', '^node_modules/(mysql2|bcrypt)/'] },
+    },
+    {
+      comment: 'The shared helpers may read config.',
+      from: { path: '^src/(config|endpointHelper|logger|metrics)[.]js$' },
+      to: { path: '^src/config[.]js$' },
+    },
+    {
+      comment: 'The shared helpers may use Node built-ins.',
+      from: { path: '^src/(config|endpointHelper|logger|metrics)[.]js$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      comment: 'Tests may import anything.',
+      from: { path: '[.]test[.]js$|testHelpers[.]js$' },
+      to: {},
+    },
+  ],
+  allowedSeverity: 'error',
   forbidden: [
     {
       name: 'only-database-uses-mysql2',
