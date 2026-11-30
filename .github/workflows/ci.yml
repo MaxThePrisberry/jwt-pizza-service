@@ -60,6 +60,9 @@ jobs:
             },
           };" > src/config.js
 
+      - name: Check Dependencies
+        run: npm run depcruise
+
       - name: Run Tests
         run: npm test
 
