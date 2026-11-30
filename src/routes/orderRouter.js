@@ -2,7 +2,8 @@ const express = require('express');
 const config = require('../config.js');
 const { Role, DB } = require('../database/database.js');
 const { authRouter } = require('./authRouter.js');
-const { asyncHandler, StatusCodeError } = require('../endpointHelper.js');
+const { asyncHandler } = require('../endpointHelper.js');
+const { StatusCodeError } = require('../statusCodeError.js');
 const metrics = require('../metrics.js');
 const logger = require('../logger.js');
 

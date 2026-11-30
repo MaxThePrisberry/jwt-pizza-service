@@ -1,7 +1,8 @@
 const express = require('express');
 const { DB, Role } = require('../database/database.js');
 const { authRouter } = require('./authRouter.js');
-const { StatusCodeError, asyncHandler, readPaging } = require('../endpointHelper.js');
+const { asyncHandler, readPaging } = require('../endpointHelper.js');
+const { StatusCodeError } = require('../statusCodeError.js');
 
 const franchiseRouter = express.Router();
 

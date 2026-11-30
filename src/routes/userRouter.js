@@ -1,5 +1,6 @@
 const express = require('express');
-const { asyncHandler, StatusCodeError, readPaging } = require('../endpointHelper.js');
+const { asyncHandler, readPaging } = require('../endpointHelper.js');
+const { StatusCodeError } = require('../statusCodeError.js');
 const { DB, Role } = require('../database/database.js');
 const { authRouter, setAuth } = require('./authRouter.js');
 
