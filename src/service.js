@@ -7,6 +7,8 @@ const version = require('./version.json');
 const config = require('./config.js');
 const metrics = require('./metrics.js');
 const logger = require('./logger.js');
+const { NotFoundError } = require('./database/errors.js');
+const { StatusCodeError } = require('./endpointHelper.js');
 
 const app = express();
 app.use(logger.httpLogger);
@@ -47,6 +49,10 @@ app.use('*', (req, res) => {
   res.status(404).json({
     message: 'unknown endpoint',
   });
+});
+
+app.use((err, req, res, next) => {
+  next(err instanceof NotFoundError ? new StatusCodeError(err.message, 404) : err);
 });
 
 app.use(logger.errorLogger);
