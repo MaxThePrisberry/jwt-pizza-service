@@ -115,6 +115,10 @@ orderRouter.post(
 
 async function sendToFactory(user, order) {
   const factoryReq = { diner: { id: user.id, name: user.name, email: user.email }, order };
+  if (enableChaos && Math.random() < 0.5) {
+    logger.factoryLogger(factoryReq, false, { error: 'Chaos monkey' });
+    return null;
+  }
   try {
     const r = await fetch(`${config.factory.url}/api/order`, {
       method: 'POST',
