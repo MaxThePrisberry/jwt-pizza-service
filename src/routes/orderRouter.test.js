@@ -117,6 +117,23 @@ test('toggle chaos as diner', async () => {
   expect(chaosRes.status).toBe(403);
 });
 
+test('create order during chaos', async () => {
+  const authToken = await registerDiner();
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  await request(app).put('/api/order/chaos/true').set('Authorization', `Bearer ${adminAuthToken}`);
+  const items = [{ menuId: menuItem.id, description: menuItem.title, price: menuItem.price }];
+  const orderRes = await request(app).post('/api/order').set('Authorization', `Bearer ${authToken}`).send({ franchiseId: franchise.id, storeId: store.id, items });
+  await request(app).put('/api/order/chaos/false').set('Authorization', `Bearer ${adminAuthToken}`);
+  Math.random.mockRestore();
+
+  expect(orderRes.status).toBe(500);
+  expect(orderRes.body).toEqual({ message: 'Failed to fulfill order at factory' });
+  expect(global.fetch).not.toHaveBeenCalled();
+
+  const ordersRes = await request(app).get('/api/order').set('Authorization', `Bearer ${authToken}`);
+  expect(ordersRes.body.orders).toEqual([]);
+});
+
 async function registerDiner() {
   const registerRes = await request(app).post('/api/auth').send({ name: 'pizza diner', email: randomName() + '@test.com', password: 'a' });
   expectValidJwt(registerRes.body.token);
