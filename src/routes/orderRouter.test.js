@@ -102,6 +102,21 @@ test('create order when factory times out', async () => {
   expect(ordersRes.body.orders).toEqual([]);
 });
 
+test('toggle chaos', async () => {
+  const onRes = await request(app).put('/api/order/chaos/true').set('Authorization', `Bearer ${adminAuthToken}`);
+  expect(onRes.status).toBe(200);
+  expect(onRes.body).toEqual({ chaos: true });
+
+  const offRes = await request(app).put('/api/order/chaos/false').set('Authorization', `Bearer ${adminAuthToken}`);
+  expect(offRes.status).toBe(200);
+  expect(offRes.body).toEqual({ chaos: false });
+});
+
+test('toggle chaos as diner', async () => {
+  const chaosRes = await request(app).put('/api/order/chaos/true').set('Authorization', `Bearer ${dinerAuthToken}`);
+  expect(chaosRes.status).toBe(403);
+});
+
 async function registerDiner() {
   const registerRes = await request(app).post('/api/auth').send({ name: 'pizza diner', email: randomName() + '@test.com', password: 'a' });
   expectValidJwt(registerRes.body.token);
