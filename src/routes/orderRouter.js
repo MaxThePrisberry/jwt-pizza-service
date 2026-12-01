@@ -74,6 +74,22 @@ orderRouter.get(
   })
 );
 
+let enableChaos = false;
+
+// toggleChaos
+orderRouter.put(
+  '/chaos/:state',
+  authRouter.authenticateToken,
+  asyncHandler(async (req, res) => {
+    if (!req.user.isRole(Role.Admin)) {
+      throw new StatusCodeError('unable to toggle chaos', 403);
+    }
+
+    enableChaos = req.params.state === 'true';
+    res.json({ chaos: enableChaos });
+  })
+);
+
 // createOrder
 orderRouter.post(
   '/',
